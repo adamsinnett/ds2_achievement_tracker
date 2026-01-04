@@ -1,0 +1,16 @@
+# Dark Souls 2 save files
+*.sl2
+
+# Node modules
+node_modules/
+
+# Temporary files
+*.tmp
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Generated HTML (will be in gh-pages branch)
+achievement_tracker.html
