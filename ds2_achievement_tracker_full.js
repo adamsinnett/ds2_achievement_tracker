@@ -343,6 +343,51 @@ class SL2Parser {
 
         return activeSlots;
     }
+
+    getCovenantRanks() {
+        // Covenant rank offsets in USER_DATA file (from 360Haven research)
+        const covenantOffsets = {
+            'Brotherhood of Blood': { offset: 0xD8, maxRank: 500 },
+            'Way of the Blue': { offset: 0xDA, maxRank: 10 },
+            'Rat King Covenant': { offset: 0xDC, maxRank: 35 },
+            'Bell Keepers': { offset: 0xDE, maxRank: 100 },
+            'Dragon Remnants': { offset: 0xE0, maxRank: 30 },
+            'Company of Champions': { offset: 0xE2, maxRank: 50 },
+            'Pilgrims of Dark': { offset: 0xE4, maxRank: 3 },
+            'Heirs of the Sun': { offset: 0xE6, maxRank: 30 },
+            'Blue Sentinels': { offset: 0xE8, maxRank: 150 }
+        };
+
+        const covenantData = {};
+
+        // Check all entries for covenant data (different character slots)
+        for (let i = 0; i < Math.min(this.entries.length, 10); i++) {
+            try {
+                const decrypted = this.entries[i].decrypt();
+
+                for (const [covenantName, info] of Object.entries(covenantOffsets)) {
+                    if (decrypted.length > info.offset + 2) {
+                        const rank = decrypted.readUInt16LE(info.offset);
+
+                        // Store the highest rank found across all slots
+                        if (!covenantData[covenantName] || rank > covenantData[covenantName].rank) {
+                            covenantData[covenantName] = {
+                                rank: rank,
+                                maxRank: info.maxRank,
+                                discovered: rank > 0,
+                                maxed: rank >= info.maxRank
+                            };
+                        }
+                    }
+                }
+            } catch (error) {
+                // Skip entries that fail to decrypt
+                continue;
+            }
+        }
+
+        return covenantData;
+    }
 }
 
 function searchForItems(decryptedData) {
@@ -361,7 +406,7 @@ function searchForItems(decryptedData) {
     return foundItems;
 }
 
-function generateHtmlReport(foundItems, outputFile = "achievement_tracker.html") {
+function generateHtmlReport(foundItems, covenantData = {}, outputFile = "achievement_tracker.html") {
     function checkCategory(categoryName, allItems, found) {
         const missing = allItems.filter(s => !found.has(s));
         const foundList = allItems.filter(s => found.has(s));
@@ -388,6 +433,25 @@ function generateHtmlReport(foundItems, outputFile = "achievement_tracker.html")
         checkCategory("Master of Hexes", HEXES, foundItems),
         checkCategory("Gesture Maestro", GESTURES, foundItems),
     ];
+
+    // Check covenant achievements
+    const covenantAchievements = {
+        'Heirs of the Sun': 'Brilliant Covenant',
+        'Blue Sentinels': 'Protector Covenant',
+        'Brotherhood of Blood': 'Sanguinary Covenant',
+        'Way of the Blue': 'Covenant of the Meek',
+        'Rat King Covenant': 'Gnawing Covenant',
+        'Bell Keepers': 'Clangorous Covenant',
+        'Dragon Remnants': 'Covenant of Ancients',
+        'Company of Champions': 'Covenant of the Fittest',
+        'Pilgrims of Dark': 'Abysmal Covenant'
+    };
+
+    const covenantDiscoveryComplete = Object.keys(covenantAchievements).filter(
+        cov => covenantData[cov]?.discovered
+    ).length;
+
+    const selflessGiverComplete = Object.values(covenantData).some(data => data.maxed);
 
     let html = `<!DOCTYPE html>
 <html lang="en">
@@ -585,8 +649,12 @@ function generateHtmlReport(foundItems, outputFile = "achievement_tracker.html")
     <h1>Dark Souls 2: Scholar of the First Sin<br>Complete Achievement Tracker</h1>
 
     <div class="note">
-        <strong>Note:</strong> This tracker analyzes your save file to automatically detect collected spells and gestures.
-        Other achievements are provided as a manual checklist for you to track your progress.
+        <strong>Note:</strong> This tracker analyzes your save file to automatically detect:
+        <ul style="margin: 10px 0;">
+            <li>Collected spells & gestures (5 achievements)</li>
+            <li>Covenant discoveries & ranks (10 achievements)</li>
+        </ul>
+        Other achievements are provided as a manual checklist.
     </div>
 `;
 
@@ -594,8 +662,14 @@ function generateHtmlReport(foundItems, outputFile = "achievement_tracker.html")
     const totalCollectible = collectibleCategories.length;
     const completedCollectible = collectibleCategories.filter(c => c.complete).length;
 
-    const totalOther = Object.values(ALL_ACHIEVEMENTS).reduce((sum, arr) => sum + arr.length, 0);
-    const totalAll = totalCollectible + totalOther;
+    const totalCovenant = 9 + 1; // 9 covenant discoveries + Selfless Giver
+    const completedCovenant = covenantDiscoveryComplete + (selflessGiverComplete ? 1 : 0);
+
+    const totalAutoTracked = totalCollectible + totalCovenant;
+    const completedAutoTracked = completedCollectible + completedCovenant;
+
+    const totalOther = Object.values(ALL_ACHIEVEMENTS).reduce((sum, arr) => sum + arr.length, 0) - totalCovenant;
+    const totalAll = totalAutoTracked + totalOther;
 
     html += `
     <div class="summary">
@@ -603,21 +677,25 @@ function generateHtmlReport(foundItems, outputFile = "achievement_tracker.html")
         <div class="stats-grid">
             <div class="stat-card">
                 <div class="stat-number">${completedCollectible}/${totalCollectible}</div>
-                <div class="stat-label">Auto-Tracked<br>Collectibles</div>
+                <div class="stat-label">Collectibles<br>(Spells & Gestures)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">${completedCovenant}/${totalCovenant}</div>
+                <div class="stat-label">Covenants<br>(Discoveries & Ranks)</div>
             </div>
             <div class="stat-card">
                 <div class="stat-number">0/${totalOther}</div>
-                <div class="stat-label">Manual Checklist<br>Achievements</div>
+                <div class="stat-label">Manual Checklist<br>(Story & Bosses)</div>
             </div>
             <div class="stat-card">
-                <div class="stat-number">${completedCollectible}/${totalAll}</div>
+                <div class="stat-number">${completedAutoTracked}/${totalAll}</div>
                 <div class="stat-label">Total<br>Achievements</div>
             </div>
         </div>
     </div>
 
     <h2>📊 Auto-Tracked: Collectible Achievements</h2>
-    <p style="color: #bbb;">These achievements are automatically tracked by analyzing your save file.</p>
+    <p style="color: #bbb;">Spells and gestures detected from your save file.</p>
 `;
 
     // Collectible achievements with tabs
@@ -659,6 +737,92 @@ ${cat.foundList.sort().map(item => `                <li class="found-item">✓ $
 
         html += "    </div>\n";
     }
+
+    // Covenant achievements section
+    html += `
+    <h2>🤝 Auto-Tracked: Covenant Achievements</h2>
+    <p style="color: #bbb;">Covenant discoveries and ranks detected from your save file.</p>
+
+    <div class="achievement ${covenantDiscoveryComplete === 9 ? 'complete' : 'incomplete'}">
+        <h3>Covenant Discoveries<span class="status-badge status-${covenantDiscoveryComplete === 9 ? 'complete' : 'incomplete'}">${covenantDiscoveryComplete === 9 ? '✓ COMPLETE' : 'INCOMPLETE'}</span></h3>
+        <div class="progress">
+            <div class="progress-bar" style="width: ${(covenantDiscoveryComplete / 9 * 100)}%;">
+                ${covenantDiscoveryComplete} / 9 (${(covenantDiscoveryComplete / 9 * 100).toFixed(1)}%)
+            </div>
+        </div>
+        <div class="checklist" style="margin-top: 15px;">
+`;
+
+    for (const [covenantName, achievementName] of Object.entries(covenantAchievements)) {
+        const discovered = covenantData[covenantName]?.discovered || false;
+        const rank = covenantData[covenantName]?.rank || 0;
+        const maxRank = covenantData[covenantName]?.maxRank || 0;
+
+        html += `
+            <div class="checklist-item" style="background-color: ${discovered ? '#1e3a1e' : '#1a1a1a'};">
+                <div>
+                    <strong>${discovered ? '✓' : '❌'} ${achievementName}</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Discover ${covenantName}${discovered ? ` (Rank: ${rank}/${maxRank})` : ''}</span>
+                </div>
+                <span class="points">10G</span>
+            </div>
+`;
+    }
+
+    html += `
+        </div>
+    </div>
+
+    <div class="achievement ${selflessGiverComplete ? 'complete' : 'incomplete'}">
+        <h3>Selfless Giver<span class="status-badge status-${selflessGiverComplete ? 'complete' : 'incomplete'}">${selflessGiverComplete ? '✓ COMPLETE' : 'INCOMPLETE'}</span></h3>
+        <div class="progress">
+            <div class="progress-bar" style="width: ${selflessGiverComplete ? 100 : 0}%;">
+                ${selflessGiverComplete ? 'Maxed out a covenant!' : 'No covenant maxed yet'}
+            </div>
+        </div>
+`;
+
+    if (selflessGiverComplete) {
+        const maxedCovNames = Object.entries(covenantData)
+            .filter(([_, data]) => data.maxed)
+            .map(([name, _]) => name);
+
+        html += `
+        <p style="color: #4caf50; font-weight: bold; margin: 15px 0;">
+            Maxed covenant(s): ${maxedCovNames.join(', ')}
+        </p>
+`;
+    } else {
+        html += `
+        <div class="checklist" style="margin-top: 15px;">
+            <p style="color: #bbb;">Covenant ranks detected:</p>
+`;
+
+        const sortedCovenants = Object.entries(covenantData)
+            .filter(([_, data]) => data.rank > 0)
+            .sort((a, b) => (b[1].rank / b[1].maxRank) - (a[1].rank / a[1].maxRank));
+
+        for (const [name, data] of sortedCovenants) {
+            const percentage = (data.rank / data.maxRank * 100);
+            html += `
+            <div class="checklist-item">
+                <div>
+                    <strong>${name}</strong>
+                    <div style="background-color: #424242; height: 6px; border-radius: 3px; margin-top: 5px;">
+                        <div style="background-color: #ff9800; height: 100%; width: ${percentage}%; border-radius: 3px;"></div>
+                    </div>
+                </div>
+                <span style="color: #ff9800; font-weight: bold;">${data.rank}/${data.maxRank}</span>
+            </div>
+`;
+        }
+
+        html += `
+        </div>
+`;
+    }
+
+    html += "    </div>\n";
 
     // Manual achievement checklists
     html += `
@@ -781,13 +945,24 @@ function main() {
 
         console.log(`Found ${allFoundItems.size} unique collectible items in save data`);
 
+        // Get covenant data
+        console.log("\nAnalyzing covenant ranks...");
+        const covenantData = parser.getCovenantRanks();
+        const discoveredCovenants = Object.entries(covenantData).filter(([_, data]) => data.discovered).length;
+        const maxedCovenants = Object.entries(covenantData).filter(([_, data]) => data.maxed);
+        console.log(`Discovered covenants: ${discoveredCovenants}/9`);
+        if (maxedCovenants.length > 0) {
+            console.log(`Maxed covenants: ${maxedCovenants.map(([name, _]) => name).join(', ')}`);
+        }
+
         console.log("\nGenerating comprehensive HTML report...");
-        const outputFile = generateHtmlReport(allFoundItems);
+        const outputFile = generateHtmlReport(allFoundItems, covenantData);
         console.log(`Report generated: ${outputFile}`);
         console.log("\nOpen the HTML file in your browser to view:");
         console.log("  - Auto-tracked collectible achievements");
+        console.log("  - Auto-tracked covenant discoveries & ranks");
         console.log("  - Tabbed view of missing/found items");
-        console.log("  - Manual checklist for all other achievements");
+        console.log("  - Manual checklist for remaining achievements");
 
     } catch (error) {
         console.error(`Error: ${error.message}`);
