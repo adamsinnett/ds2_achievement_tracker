@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dark Souls 2 SOTFS - Complete Achievement Tracker</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #1a1a1a;
+            color: #e0e0e0;
+        }
+        h1 {
+            color: #ff9800;
+            text-align: center;
+            border-bottom: 3px solid #ff9800;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #ffa726;
+            margin-top: 30px;
+        }
+        h3 {
+            color: #ffb74d;
+            margin-top: 20px;
+        }
+        .achievement {
+            background-color: #2d2d2d;
+            border-left: 5px solid #666;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .achievement.complete {
+            border-left-color: #4caf50;
+        }
+        .achievement.incomplete {
+            border-left-color: #f44336;
+        }
+        .progress {
+            background-color: #424242;
+            border-radius: 10px;
+            overflow: hidden;
+            height: 25px;
+            margin: 10px 0;
+        }
+        .progress-bar {
+            background-color: #ff9800;
+            height: 100%;
+            text-align: center;
+            line-height: 25px;
+            color: white;
+            font-weight: bold;
+            transition: width 0.3s ease;
+        }
+        .achievement.complete .progress-bar {
+            background-color: #4caf50;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        .tab-button {
+            padding: 10px 20px;
+            background-color: #424242;
+            border: none;
+            color: #e0e0e0;
+            cursor: pointer;
+            border-radius: 5px 5px 0 0;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+        .tab-button:hover {
+            background-color: #555;
+        }
+        .tab-button.active {
+            background-color: #ff9800;
+            color: white;
+        }
+        .tab-content {
+            display: none;
+            background-color: #1a1a1a;
+            padding: 15px;
+            border-radius: 0 5px 5px 5px;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .item-list ul {
+            columns: 2;
+            -webkit-columns: 2;
+            -moz-columns: 2;
+        }
+        .item-list li {
+            margin: 5px 0;
+        }
+        .missing-item {
+            color: #ffb74d;
+        }
+        .found-item {
+            color: #81c784;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        .status-complete {
+            background-color: #4caf50;
+            color: white;
+        }
+        .status-incomplete {
+            background-color: #f44336;
+            color: white;
+        }
+        .summary {
+            background-color: #2d2d2d;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        .note {
+            background-color: #424242;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .note strong {
+            color: #2196f3;
+        }
+        a {
+            color: #2196f3;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        .checklist {
+            background-color: #2d2d2d;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .checklist-item {
+            padding: 8px;
+            margin: 5px 0;
+            background-color: #1a1a1a;
+            border-radius: 3px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .points {
+            color: #ff9800;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+        .category-section {
+            margin: 30px 0;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background-color: #2d2d2d;
+            padding: 15px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #ff9800;
+        }
+        .stat-label {
+            color: #bbb;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Dark Souls 2: Scholar of the First Sin<br>Complete Achievement Tracker</h1>
+
+    <div class="note">
+        <strong>Note:</strong> This tracker analyzes your save file to automatically detect collected spells and gestures.
+        Other achievements are provided as a manual checklist for you to track your progress.
+    </div>
+
+    <div class="summary">
+        <h2>Overall Achievement Progress</h2>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number">1/5</div>
+                <div class="stat-label">Auto-Tracked<br>Collectibles</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">0/31</div>
+                <div class="stat-label">Manual Checklist<br>Achievements</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">1/36</div>
+                <div class="stat-label">Total<br>Achievements</div>
+            </div>
+        </div>
+    </div>
+
+    <h2>📊 Auto-Tracked: Collectible Achievements</h2>
+    <p style="color: #bbb;">These achievements are automatically tracked by analyzing your save file.</p>
+
+    <div class="achievement incomplete">
+        <h3>Master of Sorcery<span class="status-badge status-incomplete">INCOMPLETE</span></h3>
+        <div class="progress">
+            <div class="progress-bar" style="width: 77.41935483870968%;">
+                24 / 31 (77.4%)
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-button active" onclick="showTab('master-of-sorcery', 'missing')">Missing (7)</button>
+            <button class="tab-button" onclick="showTab('master-of-sorcery', 'found')">Found (24)</button>
+        </div>
+        <div id="master-of-sorcery-missing" class="tab-content active item-list">
+            <ul>
+                <li class="missing-item">❌ Crystal Soul Spear</li>
+                <li class="missing-item">❌ Heavy Homing Soul Arrow</li>
+                <li class="missing-item">❌ Hidden Weapon</li>
+                <li class="missing-item">❌ Homing Crystal Soulmass</li>
+                <li class="missing-item">❌ Homing Soul Arrow</li>
+                <li class="missing-item">❌ Repair</li>
+                <li class="missing-item">❌ Soul Shower</li>
+            </ul>
+        </div>
+        <div id="master-of-sorcery-found" class="tab-content item-list">
+            <ul>
+                <li class="found-item">✓ Cast Light</li>
+                <li class="found-item">✓ Chameleon</li>
+                <li class="found-item">✓ Crystal Magic Weapon</li>
+                <li class="found-item">✓ Fall Control</li>
+                <li class="found-item">✓ Focus Souls</li>
+                <li class="found-item">✓ Great Heavy Soul Arrow</li>
+                <li class="found-item">✓ Great Magic Weapon</li>
+                <li class="found-item">✓ Great Soul Arrow</li>
+                <li class="found-item">✓ Heavy Soul Arrow</li>
+                <li class="found-item">✓ Homing Soulmass</li>
+                <li class="found-item">✓ Hush</li>
+                <li class="found-item">✓ Magic Weapon</li>
+                <li class="found-item">✓ Shockwave</li>
+                <li class="found-item">✓ Soul Arrow</li>
+                <li class="found-item">✓ Soul Bolt</li>
+                <li class="found-item">✓ Soul Flash</li>
+                <li class="found-item">✓ Soul Geyser</li>
+                <li class="found-item">✓ Soul Greatsword</li>
+                <li class="found-item">✓ Soul Spear</li>
+                <li class="found-item">✓ Soul Spear Barrage</li>
+                <li class="found-item">✓ Soul Vortex</li>
+                <li class="found-item">✓ Strong Magic Shield</li>
+                <li class="found-item">✓ Unleash Magic</li>
+                <li class="found-item">✓ Yearn</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="achievement incomplete">
+        <h3>Master of Miracles<span class="status-badge status-incomplete">INCOMPLETE</span></h3>
+        <div class="progress">
+            <div class="progress-bar" style="width: 75%;">
+                21 / 28 (75.0%)
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-button active" onclick="showTab('master-of-miracles', 'missing')">Missing (7)</button>
+            <button class="tab-button" onclick="showTab('master-of-miracles', 'found')">Found (21)</button>
+        </div>
+        <div id="master-of-miracles-missing" class="tab-content active item-list">
+            <ul>
+                <li class="missing-item">❌ Blinding Bolt</li>
+                <li class="missing-item">❌ Bountiful Sunlight</li>
+                <li class="missing-item">❌ Soothing Sunlight</li>
+                <li class="missing-item">❌ Splintering Lightning Spear</li>
+                <li class="missing-item">❌ Sunlight Spear</li>
+                <li class="missing-item">❌ Unveil</li>
+                <li class="missing-item">❌ Wrath of the Gods</li>
+            </ul>
+        </div>
+        <div id="master-of-miracles-found" class="tab-content item-list">
+            <ul>
+                <li class="found-item">✓ Caressing Prayer</li>
+                <li class="found-item">✓ Denial</li>
+                <li class="found-item">✓ Emit Force</li>
+                <li class="found-item">✓ Force</li>
+                <li class="found-item">✓ Great Heal</li>
+                <li class="found-item">✓ Great Heal Excerpt</li>
+                <li class="found-item">✓ Great Lightning Spear</li>
+                <li class="found-item">✓ Great Magic Barrier</li>
+                <li class="found-item">✓ Guidance</li>
+                <li class="found-item">✓ Heal</li>
+                <li class="found-item">✓ Heavenly Thunder</li>
+                <li class="found-item">✓ Homeward</li>
+                <li class="found-item">✓ Lightning Spear</li>
+                <li class="found-item">✓ Magic Barrier</li>
+                <li class="found-item">✓ Med Heal</li>
+                <li class="found-item">✓ Perseverance</li>
+                <li class="found-item">✓ Replenishment</li>
+                <li class="found-item">✓ Resplendent Life</li>
+                <li class="found-item">✓ Sacred Oath</li>
+                <li class="found-item">✓ Soul Appease</li>
+                <li class="found-item">✓ Sunlight Blade</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="achievement incomplete">
+        <h3>Master of Pyromancy<span class="status-badge status-incomplete">INCOMPLETE</span></h3>
+        <div class="progress">
+            <div class="progress-bar" style="width: 62.5%;">
+                15 / 24 (62.5%)
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-button active" onclick="showTab('master-of-pyromancy', 'missing')">Missing (9)</button>
+            <button class="tab-button" onclick="showTab('master-of-pyromancy', 'found')">Found (15)</button>
+        </div>
+        <div id="master-of-pyromancy-missing" class="tab-content active item-list">
+            <ul>
+                <li class="missing-item">❌ Acid Surge</li>
+                <li class="missing-item">❌ Fire Whip</li>
+                <li class="missing-item">❌ Flame Swathe</li>
+                <li class="missing-item">❌ Flame Weapon</li>
+                <li class="missing-item">❌ Great Chaos Fireball</li>
+                <li class="missing-item">❌ Great Fireball</li>
+                <li class="missing-item">❌ Lingering Flame</li>
+                <li class="missing-item">❌ Outcry</li>
+                <li class="missing-item">❌ Warmth</li>
+            </ul>
+        </div>
+        <div id="master-of-pyromancy-found" class="tab-content item-list">
+            <ul>
+                <li class="found-item">✓ Chaos Storm</li>
+                <li class="found-item">✓ Combustion</li>
+                <li class="found-item">✓ Dance of Fire</li>
+                <li class="found-item">✓ Fire Orb</li>
+                <li class="found-item">✓ Fire Snake</li>
+                <li class="found-item">✓ Fire Tempest</li>
+                <li class="found-item">✓ Fireball</li>
+                <li class="found-item">✓ Firestorm</li>
+                <li class="found-item">✓ Flash Sweat</li>
+                <li class="found-item">✓ Forbidden Sun</li>
+                <li class="found-item">✓ Great Combustion</li>
+                <li class="found-item">✓ Immolation</li>
+                <li class="found-item">✓ Iron Flesh</li>
+                <li class="found-item">✓ Poison Mist</li>
+                <li class="found-item">✓ Toxic Mist</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="achievement incomplete">
+        <h3>Master of Hexes<span class="status-badge status-incomplete">INCOMPLETE</span></h3>
+        <div class="progress">
+            <div class="progress-bar" style="width: 39.130434782608695%;">
+                9 / 23 (39.1%)
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-button active" onclick="showTab('master-of-hexes', 'missing')">Missing (14)</button>
+            <button class="tab-button" onclick="showTab('master-of-hexes', 'found')">Found (9)</button>
+        </div>
+        <div id="master-of-hexes-missing" class="tab-content active item-list">
+            <ul>
+                <li class="missing-item">❌ Climax</li>
+                <li class="missing-item">❌ Dark Greatsword</li>
+                <li class="missing-item">❌ Darkstorm</li>
+                <li class="missing-item">❌ Great Resonant Soul</li>
+                <li class="missing-item">❌ Lifedrain Patch</li>
+                <li class="missing-item">❌ Numbness</li>
+                <li class="missing-item">❌ Profound Still</li>
+                <li class="missing-item">❌ Promised Walk of Peace</li>
+                <li class="missing-item">❌ Recollection</li>
+                <li class="missing-item">❌ Resonant Flesh</li>
+                <li class="missing-item">❌ Resonant Soul</li>
+                <li class="missing-item">❌ Resonant Weapon</li>
+                <li class="missing-item">❌ Scraps of Life</li>
+                <li class="missing-item">❌ Whisper of Despair</li>
+            </ul>
+        </div>
+        <div id="master-of-hexes-found" class="tab-content item-list">
+            <ul>
+                <li class="found-item">✓ Affinity</li>
+                <li class="found-item">✓ Dark Dance</li>
+                <li class="found-item">✓ Dark Fog</li>
+                <li class="found-item">✓ Dark Hail</li>
+                <li class="found-item">✓ Dark Orb</li>
+                <li class="found-item">✓ Dark Weapon</li>
+                <li class="found-item">✓ Dead Again</li>
+                <li class="found-item">✓ Repel</li>
+                <li class="found-item">✓ Twisted Barricade</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="achievement complete">
+        <h3>Gesture Maestro<span class="status-badge status-complete">✓ COMPLETE</span></h3>
+        <div class="progress">
+            <div class="progress-bar" style="width: 100%;">
+                20 / 20 (100.0%)
+            </div>
+        </div>
+<p style="color: #4caf50; font-weight: bold;">All items collected!</p>    </div>
+
+    <h2>📝 Manual Checklist: Other Achievements</h2>
+    <p style="color: #bbb;">Track these achievements manually by checking them off as you complete them.</p>
+
+    <div class="category-section">
+        <h3>Story & Progress (4 achievements)</h3>
+        <div class="checklist">
+
+            <div class="checklist-item">
+                <div>
+                    <strong>This is Dark Souls</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Die for the first time</span>
+                </div>
+                <span class="points">10G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>The Heir</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">See the ending</span>
+                </div>
+                <span class="points">100G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Ancient Dragon</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Acquire Ashen Mist Heart</span>
+                </div>
+                <span class="points">20G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>King's Ring</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Acquire the King's Ring</span>
+                </div>
+                <span class="points">20G</span>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="category-section">
+        <h3>Boss Defeats & Bonfires (7 achievements)</h3>
+        <div class="checklist">
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Last Giant</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Defeat The Last Giant</span>
+                </div>
+                <span class="points">20G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Sinner's Bonfire</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Light primal bonfire in Sinner's Rise</span>
+                </div>
+                <span class="points">20G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Iron Keep Bonfire</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Light primal bonfire in Iron Keep</span>
+                </div>
+                <span class="points">20G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Gulch Bonfire</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Light primal bonfire in Black Gulch</span>
+                </div>
+                <span class="points">20G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Brightstone Bonfire</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Light primal bonfire in Brightstone Cove</span>
+                </div>
+                <span class="points">20G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Looking Glass Knight</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Defeat Looking Glass Knight</span>
+                </div>
+                <span class="points">20G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Vendrick</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Defeat Vendrick</span>
+                </div>
+                <span class="points">50G</span>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="category-section">
+        <h3>Covenant Discoveries (9 achievements)</h3>
+        <div class="checklist">
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Brilliant Covenant</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Discover Heirs of the Sun</span>
+                </div>
+                <span class="points">10G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Protector Covenant</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Discover Blue Sentinels</span>
+                </div>
+                <span class="points">10G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Sanguinary Covenant</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Discover Brotherhood of Blood</span>
+                </div>
+                <span class="points">10G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Covenant of the Meek</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Discover Way of the Blue</span>
+                </div>
+                <span class="points">10G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Gnawing Covenant</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Discover Rat King Covenant</span>
+                </div>
+                <span class="points">10G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Clangorous Covenant</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Discover Bell Keepers</span>
+                </div>
+                <span class="points">10G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Covenant of Ancients</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Discover Dragon Remnants</span>
+                </div>
+                <span class="points">10G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Covenant of the Fittest</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Discover Company of Champions</span>
+                </div>
+                <span class="points">10G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Abysmal Covenant</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Discover Pilgrims of Dark</span>
+                </div>
+                <span class="points">10G</span>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="category-section">
+        <h3>NPC Questlines (6 achievements)</h3>
+        <div class="checklist">
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Lucatiel's Trophy</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Inherit Lucatiel of Mirrah's equipment</span>
+                </div>
+                <span class="points">30G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Smith for Life</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Inherit Steady Hand McDuff's equipment</span>
+                </div>
+                <span class="points">30G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Garrulous Miser</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Inherit Laddersmith Gilligan's equipment</span>
+                </div>
+                <span class="points">30G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Moonlight Greatsword</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Inherit Benhart of Jugo's equipment</span>
+                </div>
+                <span class="points">30G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Holder of the Fort</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Inherit Captain Drummond's equipment</span>
+                </div>
+                <span class="points">30G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Reflections of Disembodiment</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Inherit Head of Vengarl's equipment</span>
+                </div>
+                <span class="points">30G</span>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="category-section">
+        <h3>Miscellaneous (5 achievements)</h3>
+        <div class="checklist">
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Curious Map</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Light all flames on the map of Majula</span>
+                </div>
+                <span class="points">30G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Change of Clothes</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Give Rosabeth armor</span>
+                </div>
+                <span class="points">30G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Gathering of Exiles</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Increase Majula population to max</span>
+                </div>
+                <span class="points">30G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Supreme Weapon</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Reinforce a weapon to its limit (+10)</span>
+                </div>
+                <span class="points">50G</span>
+            </div>
+
+            <div class="checklist-item">
+                <div>
+                    <strong>Selfless Giver</strong><br>
+                    <span style="color: #bbb; font-size: 0.9em;">Max-out devotion to any covenant</span>
+                </div>
+                <span class="points">50G</span>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="note">
+        <strong>Sources:</strong>
+        <ul>
+            <li>Spell & Gesture lists from <a href="https://darksouls2.wiki.fextralife.com">Fextralife Wiki</a></li>
+            <li>Item IDs from <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=1576570642">Steam Community Guide</a></li>
+            <li>Save file format from <a href="https://github.com/jtesta/souls_givifier">souls_givifier</a> and <a href="https://github.com/mi5hmash/SL2Bonfire">SL2Bonfire</a></li>
+        </ul>
+    </div>
+
+    <script>
+        function showTab(category, tabName) {
+            // Hide all tabs for this category
+            const missingTab = document.getElementById(category + '-missing');
+            const foundTab = document.getElementById(category + '-found');
+
+            if (missingTab) missingTab.classList.remove('active');
+            if (foundTab) foundTab.classList.remove('active');
+
+            // Show selected tab
+            const selectedTab = document.getElementById(category + '-' + tabName);
+            if (selectedTab) selectedTab.classList.add('active');
+
+            // Update button states
+            const buttons = document.querySelectorAll('.tab-button');
+            buttons.forEach(btn => {
+                if (btn.textContent.toLowerCase().includes(tabName)) {
+                    const parent = btn.closest('.achievement');
+                    if (parent && parent.querySelector('h3').textContent.includes(category.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '))) {
+                        btn.classList.add('active');
+                    }
+                } else {
+                    const parent = btn.closest('.achievement');
+                    if (parent && parent.querySelector('h3').textContent.includes(category.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '))) {
+                        btn.classList.remove('active');
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
